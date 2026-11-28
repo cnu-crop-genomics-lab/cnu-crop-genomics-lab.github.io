@@ -14,14 +14,24 @@ const key=Array.isArray(r.images)?'research.'+index+'.images.'+i+'.src':'researc
 return '<button type="button" class="research-media-tile image-open" style="--tile-width:'+width+'%" data-image="'+safeURL(src)+'" data-caption="'+esc(caption||alt)+'" aria-label="'+esc(alt)+' 확대"'+attr(key)+'><span class="research-media-image">'+image(src,alt,"","lazy",key)+'</span>'+(has(caption)?'<span class="research-media-caption">'+esc(caption)+'</span>':"")+'</button>';
 }).join("")+"</div>";
 }
+function paperLink(value){
+  const raw=String(value||'').trim();
+  if(/^10\.\d{4,9}\/\S+$/i.test(raw))return 'https://doi.org/'+esc(raw);
+  return http(raw);
+}
 function renderPapers(r,index,{attr}){
-const arr=Array.isArray(r.papers)?r.papers:[];
-const papers=arr.map((v,i)=>({p:v||{},i})).filter(({p})=>has(p.title)||has(p.url));
-if(!papers.length)return "";
-return '<section class="research-papers"><h3>관련 논문 <span>Related publications</span></h3><ul>'+papers.map(({p,i})=>{
-const key='research.'+index+'.papers.'+i+'.',raw=String(p.url||"").trim(),url=http(raw)||(raw.startsWith("10.")?"https://doi.org/"+esc(encodeURI(raw)):"")||(String(p.doi||"").startsWith("10.")?"https://doi.org/"+esc(encodeURI(p.doi)):"");
-const title=esc(p.title||"논문 보기");return '<li class="research-paper"><span class="research-paper-icon" aria-hidden="true">↗</span><div>'+(url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer"'+attr(key+'url')+'>'+title+'</a>':'<span'+attr(key+'title')+'>'+title+'</span>')+([p.authors,p.year].some(has)?'<small>'+esc([p.authors,p.year].filter(has).join(" · "))+'</small>':'')+'</div></li>';
-}).join("")+'</ul></section>';
+  const rows=(r.papers||[]).map((paper,i)=>{
+    const doi=paperLink(paper.doi),url=paperLink(paper.url),primary=doi||url;
+    if(!has(paper.title)&&!primary)return '';
+    const key='research.'+index+'.papers.'+i+'.';
+    const title=esc(paper.title||paper.doi||paper.url);
+    const anchor=(href,label,field)=>'<a href="'+href+'" target="_blank" rel="noopener noreferrer"'+attr(key+field)+'>'+label+'</a>';
+    const label=primary?anchor(primary,title,'title'):'<span'+attr(key+'title')+'>'+title+'</span>';
+    const links=doi&&url&&doi!==url?' · '+anchor(url,'논문 URL','url'):'';
+    const byline=[paper.authors,paper.year].filter(has).join(' · ');
+    return '<li class="research-paper"><span class="research-paper-icon" aria-hidden="true">↗</span><div>'+label+links+(byline?'<small>'+esc(byline)+'</small>':'')+'</div></li>';
+  }).join('');
+  return rows?'<section class="research-papers"><h3>관련 논문 <span>Related publications</span></h3><ul>'+rows+'</ul></section>':'';
 }
 window.LAB_RESEARCH={imagesOf,previewImage,renderMedia,renderPapers};
 })();

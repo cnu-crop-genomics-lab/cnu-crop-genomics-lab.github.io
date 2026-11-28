@@ -50,6 +50,12 @@
     if(!Array.isArray(data.methodSteps))data.methodSteps=JSON.parse(JSON.stringify(steps));
     for(const key of ['members','alumni','publications','gallery'])if(!Array.isArray(data[key]))data[key]=[];
     if(!Array.isArray(data.professor.links))data.professor.links=[{label:'Google Scholar',url:''},{label:'ResearchGate',url:''}];
+    for (const study of data.research) {
+      if (!Array.isArray(study.images)) {
+        study.images = study.image ? [{src: study.image, alt: study.imageAlt || '', caption: '', width: 100}] : [];
+      }
+      if (!Array.isArray(study.papers)) study.papers = [];
+    }
     return data;
   }
   window.LAB_MODEL={fields,sections,normalize};
