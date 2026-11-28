@@ -38,6 +38,13 @@
   // Banner images are stored in existing home custom blocks so the live editor can save them without a server migration.
   const bannerSlot=b=>{const m=String(b?.title||'').trim().match(/^메인 배너 사진\s*([23])$/);return m?Number(m[1]):0;};
   const bannerImages=()=>{
+    // New editors can save hero.images directly. The independent list is authoritative,
+    // including an intentionally empty list; legacy gallery/block slots are not read.
+    if(Array.isArray(d.hero.images))return d.hero.images.slice(0,3).map((item,i)=>{
+      const src=typeof item==='string'?item:item?.src||item?.image||'';
+      const alt=typeof item==='string'?'':item?.alt||item?.imageAlt||'';
+      return {src,alt,slot:i+1,key:'hero.images.'+i+(typeof item==='string'?'':item?.src!==undefined?'.src':'.image')};
+    }).filter(item=>safeURL(item.src));
     const slots=new Map();
     if(safeURL(d.hero.image))slots.set(1,{src:d.hero.image,alt:d.hero.imageAlt||'',key:'hero.image'});
     (d.blocks.home||[]).forEach((b,i)=>{const n=bannerSlot(b);if(n&&safeURL(b.image)&&!slots.has(n))slots.set(n,{src:b.image,alt:b.imageAlt||b.body||'',key:'blocks.home.'+i+'.image'});});
