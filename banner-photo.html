@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>메인 배너 사진 최적화 · CGBL</title><link rel="stylesheet" href="styles.css"><style>main{width:min(720px,calc(100% - 40px));margin:50px auto;padding:28px;border:1px solid #dce4d9;border-radius:12px;background:#fff}h1{font-size:27px;margin:0 0 14px;color:#173b32}p{font-size:14px;line-height:1.8;margin:12px 0}input{display:block;width:100%;padding:14px 0}#preview{width:100%;max-height:280px;object-fit:contain;background:#f3f5f1;border-radius:6px;margin:10px 0}#result{color:#285e3e;overflow-wrap:anywhere}#download[hidden],#preview[hidden]{display:none}a.button{display:inline-flex;margin:8px 8px 8px 0}small{color:#617267}</style></head><body><main><h1>메인 배너 사진 최적화</h1><p>8 MB를 초과하는 원본 사진도 선택할 수 있습니다. 브라우저에서 배너용 WebP 이미지로 변환한 뒤 기존 편집기에 업로드하세요. 사진은 서버에 전송되지 않습니다.</p><label for="source">원본 사진 선택 (JPG, PNG, WebP)</label><input id="source" type="file" accept="image/jpeg,image/png,image/webp"><p id="result" role="status" aria-live="polite"></p><img id="preview" alt="최적화 결과" hidden><a class="button button-dark" id="download" download="banner.webp" hidden>최적화된 사진 저장 ↓</a><p><small>원본 비율 유지 · 최대 가로 2560px, 세로 2560px · 8 MB 미만으로 변환. 기존 저장 서버의 업로드 제한 자체는 변경하지 않습니다.</small></p><a class="button button-outline" href="editor.html" target="_blank" rel="noopener noreferrer">콘텐츠 편집기 열기 ↗</a><a class="button button-outline" href="index.html?v=hero-slides-20261128-r1">홈페이지 ↗</a></main><script>
+const input=document.getElementById('source'),result=document.getElementById('result'),preview=document.getElementById('preview'),download=document.getElementById('download');
+let outputUrl='',generation=0;
+const limit=7500000,format=n=>(n/1000000).toFixed(2)+' MB';
+const encode=(canvas,q)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('이미지 변환을 지원하지 않는 브라우저입니다.')),'image/webp',q));
+input.addEventListener('change',async()=>{
+const token=++generation,file=input.files[0];download.hidden=true;preview.hidden=true;if(outputUrl){URL.revokeObjectURL(outputUrl);outputUrl='';}if(!file){result.textContent='';return;}
+result.textContent='사진을 변환하는 중입니다.';
+let url='',img;
+try{
+if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('JPG, PNG, WebP 사진을 선택해 주세요.');
+url=URL.createObjectURL(file);img=new Image();img.src=url;await img.decode();if(token!==generation)return;
+let scale=Math.min(1,2560/Math.max(img.naturalWidth,img.naturalHeight)),blob,canvas=document.createElement('canvas'),q=.92;
+for(let attempt=0;attempt<15;attempt++){
+if(token!==generation)return;
+canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);blob=await encode(canvas,q);
+if(blob.type!=='image/webp')throw new Error('WebP 변환을 지원하는 Chrome 또는 Edge에서 열어 주세요.');
+if(blob.size<limit)break;
+if(q>.65)q-=.10;else{scale*=.8;q=.85;}
+}
+if(!blob||blob.size>=limit)throw new Error('변환 결과가 아직 너무 큽니다. 더 작은 원본을 사용해 주세요.');
+if(token!==generation)return;outputUrl=URL.createObjectURL(blob);preview.src=outputUrl;preview.hidden=false;download.href=outputUrl;download.download=file.name.replace(/\.[^.]+$/,'')+'-banner.webp';download.hidden=false;result.textContent=format(file.size)+' → '+format(blob.size)+' · '+canvas.width+' × '+canvas.height+' px. 저장 후 편집기에 업로드하세요.';
+}catch(e){if(token===generation)result.textContent=e.message||'사진 변환에 실패했습니다.';}finally{if(url)URL.revokeObjectURL(url);}
+});
+</script></body></html>
