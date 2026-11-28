@@ -241,9 +241,8 @@ body[data-page="home"] .home-hero-dot:focus-visible,body[data-page="home"] .home
 body[data-page="home"] .home-hero-pause{border:0;background:transparent;color:white;font-size:13px;line-height:1;width:28px;height:28px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){body[data-page="home"] .home-hero-slide,body[data-page="home"] .home-hero-dot:after{transition:none}}
 
-/* Home only: two equal-width preview panels, with no empty research columns. */
-body[data-page="home"] .home-overview{padding-top:24px}
-body[data-page="home"] .home-two-panel-grid{grid-template-columns:repeat(var(--home-panel-count),minmax(0,1fr));align-items:start}
-body[data-page="home"] .home-two-panel-grid>.home-panel{min-width:0}
-@media(max-width:800px){body[data-page="home"] .home-two-panel-grid{grid-template-columns:repeat(var(--home-panel-count),minmax(0,1fr))}}
-@media(max-width:580px){body[data-page="home"] .home-two-panel-grid{grid-template-columns:1fr;gap:18px}body[data-page="home"] .home-two-panel-grid>.home-panel+.home-panel{padding-top:16px;border-top:1px solid #e1e7df}}
+/* Keep original home spacing and independent Gallery/Publications previews. */
+body[data-page="home"] .home-preview-grid{grid-template-columns:repeat(var(--home-panel-count),minmax(0,1fr));align-items:start}
+body[data-page="home"] .home-preview-grid>.home-panel{min-width:0}
+@media(min-width:581px) and (max-width:800px){body[data-page="home"] .home-preview-grid>.home-panel{grid-column:auto;display:block;border-top:0;padding:0 16px;border-left:1px solid #e0e7de}body[data-page="home"] .home-preview-grid>.home-panel:first-child{padding-left:0;border-left:0}body[data-page="home"] .home-preview-grid>.home-panel:last-child{padding-right:0}}
+@media(max-width:580px){body[data-page="home"] .home-preview-grid{grid-template-columns:1fr;gap:15px}}
