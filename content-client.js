@@ -1,25 +1,12 @@
 const labService = 'https://cnu-crop-genomics-lab.youngjun-moo-0109.chatgpt.site/';
 window.LAB_CONTENT_URL = location.origin === 'https://eyessunny0910.github.io' ? labService + 'api/content' : 'api/content';
 window.LAB_MEDIA_BASE = location.origin === 'https://eyessunny0910.github.io' ? labService : '';
-const labIsGithub=location.origin==='https://eyessunny0910.github.io';
-const legacyContentUrl=window.LAB_CONTENT_URL;
-const liveContentUrl='content/live.json';
 const validLabValue=v=>v&&typeof v==='object'&&v.revision!==undefined&&v.revision!==null&&v.data&&v.data.site&&v.data.hero&&Array.isArray(v.data.research);
-let liveSeen=false;
+// Use the existing authenticated editor's public read API only. No migration or GitHub token is needed.
 window.LAB_FETCH_CONTENT=async ()=>{
-  if(labIsGithub){
-    const live=await fetch(liveContentUrl,{cache:'no-store',signal:AbortSignal.timeout(8000),credentials:'omit'});
-    if(live.ok){
-      const v=await live.json();
-      if(!validLabValue(v)||v.schema!==1)throw Error('새 공개 저장본 형식 오류');
-      liveSeen=true;window.LAB_CONTENT_URL=liveContentUrl;window.LAB_MEDIA_BASE='';
-      return {...v,revision:'github:'+v.revision};
-    }
-    if(live.status!==404||liveSeen)throw Error('새 공개 저장본 연결 실패');
-  }
-  const r=await fetch(legacyContentUrl,{cache:'no-store',signal:AbortSignal.timeout(8000),credentials:'omit'});
-  if(!r.ok)throw Error('기존 저장본 연결 실패');
-  const v=await r.json();if(!validLabValue(v))throw Error('기존 저장본 형식 오류');
+  const r=await fetch(window.LAB_CONTENT_URL,{cache:'no-store',signal:AbortSignal.timeout(8000),credentials:'omit'});
+  if(!r.ok)throw Error('공유 저장본 연결 실패');
+  const v=await r.json();if(!validLabValue(v))throw Error('공유 저장본 형식 오류');
   return {...v,revision:'legacy:'+v.revision};
 };
 window.LAB_READY = (async () => {
