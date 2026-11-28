@@ -103,6 +103,19 @@ async function webpFromFile(file){
    return result;
  }finally{URL.revokeObjectURL(url);}
 }
+$("bulk-images").addEventListener("change",async e=>{
+ const input=e.target,files=Array.from(input.files||[]);if(!files.length)return;
+ const target=ensure(selected()), added=[],errors=[];input.disabled=true;
+ try{
+  for(let i=0;i<files.length;i++){
+   status("사진 추가 중 ("+(i+1)+"/"+files.length+")");
+   try{const file=files[i],src=await webpFromFile(file);added.push({src,alt:file.name.replace(/\.[^.]+$/,""),caption:"",width:50});}
+   catch(err){errors.push(files[i].name+": "+err.message);}
+  }
+  if(added.length){target.images.push(...added);changed();render();}
+  status(added.length+"장 추가됨. JSON을 다운로드한 후 기존 편집기에서 반영하세요."+(errors.length?" 실패: "+errors.join(" / "):""));
+ }finally{input.disabled=false;input.value="";}
+});
 $("image-fields").addEventListener("change",async e=>{
  const fileInput=e.target.closest("[data-upload]");
  if(!fileInput||!fileInput.files?.[0])return;
