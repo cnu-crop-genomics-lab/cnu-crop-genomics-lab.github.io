@@ -94,10 +94,20 @@
     }
     if(has(c.navGallery)||has(c.navPublications)){
       const gallery=(d.gallery||[]).map((r,i)=>({r,i})).filter(({r})=>safeURL(r.image)&&!bannerSlot(r)).sort((a,b)=>String(b.r.date||'').localeCompare(String(a.r.date||'')));
-      const papers=(d.publications||[]).map((r,i)=>({r,i})).filter(({r})=>[r.title,r.citation,r.journal].some(has)).sort((a,b)=>String(b.r.year||'').localeCompare(String(a.r.year||'')));
-      const recent=gallery.slice(0,4),paper=papers[0];
+      function pubYear(r){return String(r.year||'').match(/\b(?:19|20)\d{2}\b/)?.[0]||String(r.citation||'').match(/\(((?:19|20)\d{2})\)/)?.[1]||'';}
+      const papers=(d.publications||[]).map((r,i)=>({r,i})).filter(({r})=>[r.title,r.citation,r.journal].some(has)).sort((a,b)=>pubYear(b.r).localeCompare(pubYear(a.r))||a.i-b.i);
+      const recent=gallery.slice(0,4),recentPapers=papers.slice(0,4);
       if(has(c.navGallery))panels.push(`<section class="home-panel home-gallery-panel">${compactHead('gallery',c.navGallery,'gallery.html','',common('navGallery'))}${recent.length?`<div class="home-gallery-grid" style="display:flex;flex-flow:row nowrap;gap:8px;overflow-x:auto;align-items:flex-start">${recent.map(({r,i})=>`<a class="home-gallery-item" style="flex:0 0 max(82px,calc((100% - 24px)/4));min-width:0" href="${link('gallery.html')}" aria-label="${esc(r.title||'갤러리 사진 보기')}"><div class="home-gallery-photo">${image(r.image,r.imageAlt||r.title,'','lazy','gallery.'+i+'.image')}</div><div class="home-gallery-meta">${txt('strong',r.title,'home-gallery-title','gallery.'+i+'.title')}${txt('span',shortDate(r.date),'home-gallery-date','gallery.'+i+'.date')}</div></a>`).join('')}</div>`:`<a class="home-gallery-preview" href="${link('gallery.html')}"><span class="home-panel-bottom-link"${attr(path('galleryLink'))}>${esc(p.galleryLink)} <span>→</span></span></a>`}</section>`);
-      if(has(c.navPublications))panels.push(`<section class="home-panel home-publications-panel">${compactHead('publications',c.navPublications,'publications.html','',common('navPublications'))}<a class="home-paper-preview" href="${link('publications.html')}">${paper?`<div>${txt('strong',paper.r.title||paper.r.citation,'',has(paper.r.title)?'publications.'+paper.i+'.title':'publications.'+paper.i+'.citation')}${txt('span',[paper.r.journal,paper.r.year].filter(has).join(' · '),'home-item-label')}</div>`:`<span${attr(path('papersLink'))}>${esc(p.papersLink)}</span>`}<span aria-hidden="true">→</span></a></section>`);
+      function paperRow({r,i}){
+ const field=has(r.title)?'title':has(r.citation)?'citation':'journal';
+ const raw=String(r[field]||'');
+ const title=(field==='citation'?raw.replace(/^.*?\(\s*(?:19|20)\d{2}[a-z]?\s*\)\s*\.?\s*/,''):raw).trim()||raw.replace(/\((?:19|20)\d{2}[a-z]?\)/g,'').trim();
+ return `<a class="home-paper-preview home-paper-row" href="${link('publications.html')}" title="${esc(title)}"><strong${attr('publications.'+i+'.'+field)}>${esc(title)}</strong><span aria-hidden="true">→</span></a>`;
+}
+      function paperPanel(recentPapers){
+ return `<section class="home-panel home-publications-panel">${compactHead('publications',c.navPublications,'publications.html','',common('navPublications'))}${recentPapers.length?`<div class="home-paper-list">${recentPapers.map(paperRow).join('')}</div>`:`<a class="home-paper-preview" href="${link('publications.html')}"><span${attr(path('papersLink'))}>${esc(p.papersLink)}</span><span aria-hidden="true">→</span></a>`}</section>`;
+}
+      if(has(c.navPublications))panels.push(paperPanel(recentPapers));
     }
     if(panels.length)html+=`<section class="home-overview"><div class="container home-overview-grid home-preview-grid" style="--home-panel-count:${panels.length}">${panels.join('')}</div></section>`;
     const quick=[['research','research.html','navResearch'],['members','members.html','navMembers'],['publications','publications.html','navPublications'],['gallery','gallery.html','navGallery'],['contact','contact.html','navContact']].filter(([,,key])=>has(c[key]));
