@@ -44,7 +44,7 @@
       }
     }
     if(page==='gallery'&&visible(page,'photos')){
-      const photos=d.gallery.map((r,i)=>({r,i})).filter(({r})=>has(r.image));
+      const photos=d.gallery.map((r,i)=>({r,i})).filter(({r})=>has(r.image)&&!/^메인 배너 사진\s*[23]$/.test(String(r.title||'').trim()));
       const years=[...new Set(photos.map(({r})=>yearOf(r.date)).filter(has))].sort().reverse();
       html+=`<section class="section gallery-section"><div class="container">${photos.length?`<div class="archive-toolbar gallery-toolbar"><span class="archive-count">${photos.length} PHOTOS</span><label>${cp('span','yearLabel','sr-only')}<select id="gallery-year" aria-label="${esc(p.yearLabel||'활동 연도')}"><option value="">${esc(p.allYears)}</option>${years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('')}</select></label></div><div class="gallery-grid">${photos.map(({r,i})=>`<article class="gallery-card" data-gallery-year="${esc(yearOf(r.date))}"><button class="gallery-open" data-gallery-index="${i}" aria-label="${esc(r.title||r.date||'활동 사진')} 확대"><span class="gallery-photo">${image(r.image,r.imageAlt||r.title,'','lazy','gallery.'+i+'.image')}<span class="gallery-expand" aria-hidden="true">↗</span></span><span class="gallery-meta">${txt('span',r.date,'gallery-date','gallery.'+i+'.date')}${txt('strong',r.title,'gallery-title','gallery.'+i+'.title')}${txt('span',r.caption,'gallery-caption','gallery.'+i+'.caption')}</span></button></article>`).join('')}</div><p id="gallery-no-results" class="archive-empty" role="status" hidden>${esc(p.noResults)}</p>`:empty('empty')}</div></section>`;
     }
