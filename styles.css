@@ -223,3 +223,16 @@ body[data-page="home"] .home-gallery-title{display:block;font-size:12px;font-wei
 body[data-page="home"] .home-gallery-date{display:block;font-size:10px;color:#64736a;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
 body[data-page="home"] .home-gallery-item:hover .home-gallery-title{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:580px){body[data-page="home"] .home-gallery-grid{gap:8px}body[data-page="home"] .home-gallery-item{flex-basis:max(88px,calc((100% - 24px)/4))}body[data-page="home"] .home-gallery-title{font-size:12px}body[data-page="home"] .home-gallery-date{font-size:11px}}
+
+/* Homepage banner slideshow, registered through existing editor fields. */
+body[data-page="home"] .home-hero-slide{position:absolute;inset:0;opacity:0;transition:opacity .65s ease;pointer-events:none}
+body[data-page="home"] .home-hero-slide.is-active{opacity:1}
+body[data-page="home"] .home-hero-slide .home-hero-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+body[data-page="home"] .home-wide-hero:has(.home-hero-controls) .home-hero-inner{padding-bottom:58px}
+body[data-page="home"] .home-hero-controls{position:absolute;z-index:3;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:3px 10px;background:#102a235c;border-radius:24px}
+body[data-page="home"] .home-hero-dot{position:relative;width:28px;height:28px;padding:0;background:transparent;border:0;cursor:pointer;display:grid;place-items:center}
+body[data-page="home"] .home-hero-dot:after{content:'';display:block;width:10px;height:10px;box-sizing:border-box;border:1px solid white;border-radius:50%;background:#ffffff55;transition:background .2s,transform .2s}
+body[data-page="home"] .home-hero-dot.is-active:after{background:#fff;transform:scale(1.2)}
+body[data-page="home"] .home-hero-dot:focus-visible,body[data-page="home"] .home-hero-pause:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:50%}
+body[data-page="home"] .home-hero-pause{border:0;background:transparent;color:white;font-size:13px;line-height:1;width:28px;height:28px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){body[data-page="home"] .home-hero-slide,body[data-page="home"] .home-hero-dot:after{transition:none}}
