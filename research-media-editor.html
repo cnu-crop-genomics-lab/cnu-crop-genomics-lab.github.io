@@ -50,7 +50,7 @@
 </style>
 <script src="data.js?v=11a67d672baf" defer></script>
 <script src="content-client.js?v=d268e47e755e" defer></script>
-<script src="research-media-editor.js?v=20261119b" defer></script>
+<script src="research-media-editor.js?v=20261128" defer></script>
 </head>
 <body class="rm-page">
 <header class="rm-header"><div class="container"><strong>CGBL <small> / RESEARCH EDITOR</small></strong><nav aria-label="바로가기"><a href="research.html">연구분야 보기</a><a href="editor.html" target="_blank" rel="noopener">기존 콘텐츠 편집기</a></nav></div></header>
@@ -61,7 +61,7 @@
 <div class="rm-alert"><strong>중요: 이 화면은 편집 보조 도구이며 자동 저장되지는 않습니다.</strong>원하는 내용을 편집한 후 <b>① 변경 내용 JSON 다운로드 → ② 기존 콘텐츠 편집기에서 ‘백업 불러오기’ → ③ 저장 완료 확인</b> 순서로 적용하세요. 기존 편집기에 직접 연결할 수 없는 환경에서 사용할 수 있는 방법입니다. 백업 불러오기는 전체 콘텐츠를 갱신하므로 다른 사람과 동시에 수정 중이라면 주의해 주세요.</div>
 <div class="rm-toolbar"><label for="research-choice">편집할 연구</label><select id="research-choice" aria-label="연구 선택"></select><button id="research-reload" type="button">최신 내용 다시 읽기</button></div>
 <div class="rm-layout"><div class="rm-editor">
-<section class="rm-panel"><h2>연구 이미지</h2><p>사진을 추가하고 25–100%에서 가로 크기를 조절하세요. 사진은 자동으로 줄바꿈되어 같은 사각형 영역에 모입니다.</p><div id="image-fields"></div><button type="button" class="rm-add" id="add-image">+ 사진 추가</button></section>
+<section class="rm-panel"><h2>연구 이미지</h2><p>사진을 추가하고 25–100%에서 가로 크기를 조절하세요. 사진은 자동으로 줄바꿈되어 연구 카드 아래의 넓은 사진 영역에 모입니다.</p><div id="image-fields"></div><button type="button" class="rm-add" id="add-image">+ 사진 추가</button><label class="rm-field"><span>여러 사진 한 번에 추가 (각 8 MB 이하)</span><input id="bulk-images" type="file" accept="image/png,image/jpeg,image/webp" multiple></label></section>
 <section class="rm-panel"><h2>관련 논문</h2><p>논문 제목과 DOI 또는 링크를 입력하세요. 연구별로 별도 목록이 생성됩니다.</p><div id="paper-fields"></div><button type="button" class="rm-add" id="add-paper">+ 관련 논문 추가</button></section>
 </div><aside class="rm-preview"><h2>현재 연구 미리보기</h2><p id="preview-research-name"></p><div class="rm-media-preview" id="preview-images"></div><h3 style="font-size:15px">관련 논문</h3><ul class="rm-paper-preview" id="preview-papers"></ul><p class="rm-muted">이미지 영역은 사진을 추가하는 만큼 세로로 확장됩니다. 실제 사이트의 다른 연구 내용은 변경되지 않습니다.</p></aside></div>
 <div class="rm-actions"><button id="export-backup" type="button" class="rm-dark">① 변경 내용 JSON 다운로드 ↓</button><a href="editor.html" target="_blank" rel="noopener">② 기존 편집기 열기 ↗</a><label class="rm-muted" for="import-backup">기존 백업에서 작업하려면 <input id="import-backup" type="file" accept=".json,application/json"></label></div>
