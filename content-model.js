@@ -14,6 +14,7 @@
       ['contactEyebrow','하단 문의 영역 · 작은 제목',''],['contactTitle','하단 문의 영역 · 큰 제목','','textarea'],['copyright','저작권 안내 문구','All rights reserved.'],['guideLink','하단 · 편집 안내 링크','편집 안내'],['editorLink','하단 · 콘텐츠 편집 링크','콘텐츠 편집'],['enlarge','이미지 확대 버튼','크게 보기']
     ],
     home: [
+      ['galleryLink','갤러리 사진 미등록 시 버튼 문구','연구실 활동 보기'],['papersLink','논문 미등록 시 버튼 문구','논문 목록 보기'],
       ['researchButton','첫 화면 · 연구분야 버튼','연구분야 살펴보기'],['professorButton','첫 화면 · 교수님 소개 버튼','교수님 소개'],['imageEyebrow','메인 사진 위 문구','OBSERVE. UNDERSTAND. IMPROVE.'],['imageIndex','메인 사진 위 번호 문구','01 / CGBL'],['imageQuote','메인 사진 위 큰 영문 문구','From genome\nto better crops.','textarea'],['aboutEyebrow','연구실 소개 · 작은 제목','ABOUT OUR LAB'],
       ['researchEyebrow','연구분야 미리보기 · 작은 제목','RESEARCH AREAS'],['researchTitle','연구분야 미리보기 · 큰 제목','데이터로 연결하는\n작물 연구의 가능성','textarea'],['allResearch','연구분야 전체 보기 버튼','전체 연구분야'],['approachEyebrow','연구 과정 · 작은 제목','OUR APPROACH'],['approachTitle','연구 과정 · 큰 제목','관찰에서 발견으로,\n발견에서 새로운 작물로.','textarea'],['approachDescription','연구 과정 · 설명','현장의 질문을 데이터로 읽고,\n육종의 가능성으로 연결합니다.','textarea'],
       ['focusEyebrow','주요 연구 · 작은 제목 (RESEARCH FOCUS)',''],['focusTitle','주요 연구 · 큰 제목','','textarea'],['professorEyebrow','교수님 소개 카드 · 작은 제목','PRINCIPAL INVESTIGATOR'],['professorLink','교수님 약력 보기 버튼','약력과 연구 관심분야'],['professorQuote','교수님 소개 카드 · 장식 문구','People\n& ideas.','textarea']
