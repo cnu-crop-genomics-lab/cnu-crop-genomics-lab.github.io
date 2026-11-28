@@ -70,14 +70,53 @@ function mediaURL(v,key){
  if(/^https?:\/\//i.test(v)){const u=new URL(v);if(u.origin===new URL(LEGACY).origin&&(/^\/(?:media|api\/media|assets)\//.test(u.pathname)||isImageField(key)))return{kind:'legacy',url:u.href};if(isImageField(key))return{kind:'external',url:v};}
  return null;
 }
+const manualMedia=new Map();
+function imageInfo(blob,url){
+ const type=blob.type.split(';')[0],ext=extFor(type,url);
+ if(!ext||blob.size===0||(!type.startsWith('image/')&&type!=='application/octet-stream'&&type!==''))throw new Error('사진 원본 형식 확인 실패');
+ if(blob.size>50*1024*1024)throw new Error('50 MiB를 넘는 원본입니다.');
+ return {type:type.startsWith('image/')?type:Object.keys(mimeExt).find(k=>mimeExt[k]===ext)||'application/octet-stream',ext};
+}
 async function readMedia(url,kind){
- const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(30000)});
- if(!r.ok)throw new Error('사진 복사 실패: HTTP '+r.status+' · '+url.slice(0,140));
- const blob=await r.blob(),type=blob.type.split(';')[0],ext=extFor(type,url);
- if(!ext||blob.size===0||(!type.startsWith('image/')&&type!=='application/octet-stream'&&type!==''))throw new Error('사진 원본 확인 실패: '+url.slice(0,140));
- if(blob.size>50*1024*1024)throw new Error('50 MiB를 넘는 원본이 있어 안전하게 중단했습니다: '+url.slice(0,140));
- const bytes=new Uint8Array(await blob.arrayBuffer());
- return{bytes,type:type.startsWith('image/')?type:Object.keys(mimeExt).find(k=>mimeExt[k]===ext)||'application/octet-stream',ext};
+ if(manualMedia.has(url))return manualMedia.get(url);
+ let blob,lastError;
+ // Inline images do not need a cross-origin network request.
+ if(url.startsWith('data:image/')){
+  const m=url.match(/^data:(image\/[^;,]+);base64,(.*)$/s);
+  if(m)blob=new Blob([unb64(m[2])],{type:m[1]});
+ }
+ if(!blob){
+  const attempts=[{cache:'no-store',credentials:'omit'},{cache:'default',credentials:'omit'}];
+  for(const opt of attempts){try{
+   const r=await fetch(url,{...opt,signal:AbortSignal.timeout(18000)});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   blob=await r.blob();break;
+  }catch(e){lastError=e;}}
+ }
+ if(!blob)throw new Error('사진 파일 읽기 실패 ('+fail(lastError)+')');
+ const info=imageInfo(blob,url);
+ return {bytes:new Uint8Array(await blob.arrayBuffer()),...info};
+}
+function showFailures(failures){
+ const root=$('media-failures');root.replaceChildren();root.hidden=!failures.length;
+ if(!failures.length)return;
+ root.append(newEl('h3','자동으로 복사하지 못한 사진 '+failures.length+'개'));
+ root.append(newEl('p','브라우저의 외부 사진 읽기 제한(CORS), 주소 오류 또는 연결 문제일 수 있습니다. 원본 열기를 눌러 사진을 다른 이름으로 저장한 뒤 같은 원본 파일을 선택하세요. 사진 원본이 모두 준비되면 2번 버튼을 다시 누르세요. 원본을 확인할 수 없는 사진은 임의로 건너뛰지 않습니다.'));
+ for(const item of failures){
+  const row=newEl('div',undefined,'item'),title=newEl('strong',item.path||'사진');
+  const link=newEl('a','원본 사진 열기 ↗');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+  const note=newEl('p',item.error,'small'),state=newEl('p','원본 파일 미선택','status');
+  const picker=newEl('input');picker.type='file';picker.accept='image/*';
+  picker.addEventListener('change',async()=>{try{
+   const file=picker.files[0];if(!file)return;
+   const info=imageInfo(file,item.url);
+   if(!file.type.startsWith('image/'))throw new Error('원본 이미지 파일을 선택해 주세요.');
+   manualMedia.set(item.url,{bytes:new Uint8Array(await file.arrayBuffer()),...info});
+   state.textContent='원본 파일 선택됨 · '+file.name+' · '+(file.size/1024).toFixed(0)+' KB (사용자 제공 원본, 서버 원본과 바이트 동일성 미확인)';
+   state.classList.remove('error');
+  }catch(e){state.textContent=fail(e);state.classList.add('error');}});
+  row.append(title,document.createElement('br'),link,note,picker,state);root.append(row);
+ }
 }
 async function stash(bytes,type,ext){const hash=await sha256(bytes),path='assets/migrated/'+hash+'.'+ext;
  if(!media.has(path))media.set(path,{bytes,type,hash});
@@ -89,29 +128,37 @@ async function runAudit(){
  try{
   const latest=await oldSnapshot();
   if(String(latest.revision)!==String(source.revision))throw new Error('원본 데이터가 변경되었습니다. 1번 버튼으로 최신 데이터를 다시 불러오세요.');
-  media=new Map();const rewritten=clone(source.data),seen=new Map(),external=new Set(),assetSet=new Set();let count=0;
-  async function walk(node){
+  media=new Map();const rewritten=clone(source.data),seen=new Map(),external=new Set(),assetSet=new Set(),failures=new Map(),manualUsed=new Set();let count=0;showFailures([]);
+  async function walk(node,base=''){
     for(const [k,v] of Object.entries(node)){
-      if(v&&typeof v==='object'){await walk(v);continue;}
+      const field=base?base+'.'+k:k;
+      if(v&&typeof v==='object'){await walk(v,field);continue;}
       if(typeof v!=='string'||!v)continue;
       const m=mediaURL(v,k);if(!m)continue;
       if(m.kind==='external'){external.add(v);continue;}
-      if(m.kind==='asset'){if(!assetSet.has(v)){await readMedia(m.url,m.kind);assetSet.add(v);}continue;}
-      count++;
+      if(failures.has(m.url))continue;
       if(seen.has(m.url)){node[k]=seen.get(m.url);continue;}
-      status('source-status','원본 사진 검사 중 · '+(seen.size+1)+'번째 사진');
-      const item=await readMedia(m.url,m.kind);
-      const path=await stash(item.bytes,item.type,item.ext);seen.set(m.url,path);node[k]=path;
+      if(m.kind==='asset'&&assetSet.has(v))continue;
+      try{
+       count++;
+       status('source-status','원본 사진 검사 중 · '+count+'번째 사진 · '+field);
+       const item=await readMedia(m.url,m.kind);
+       if(manualMedia.has(m.url))manualUsed.add(m.url);
+       if(m.kind==='asset'&&!manualMedia.has(m.url)){assetSet.add(v);continue;}
+       const path=await stash(item.bytes,item.type,item.ext);seen.set(m.url,path);node[k]=path;
+      }catch(e){failures.set(m.url,{url:m.url,path:field,error:fail(e)});}
+
     }
   }
   await walk(rewritten);
+  if(failures.size){showFailures([...failures.values()]);throw new Error('자동 복사 실패 사진 '+failures.size+'개. 아래 목록의 원본을 확인해 주세요.');}
   if(String((await oldSnapshot()).revision)!==String(source.revision))throw new Error('사진 복사 중 원본 내용이 변경되었습니다. 최신 저장본으로 다시 시작하세요.');
   // Verify all records were retained before applying the independent banner representation.
   const originalCounts=counts(source.data);if(counts(rewritten)!==originalCounts)throw new Error('목록 개수가 달라져 이전을 중단했습니다.');
   independentBanner(rewritten);
   draft=normalizeDraft(rewritten);
-  audit={sourceRevision:source.revision,sourceUpdatedAt:source.updatedAt,verifiedAt:new Date().toISOString(),counts:originalCounts,mediaCount:media.size,mediaBytes:[...media.values()].reduce((n,v)=>n+v.bytes.length,0),existingAssetCount:assetSet.size,externalImageCount:external.size,mediaMap:[...seen.entries()].map(([from,to])=>({from:from.startsWith('data:')?'inline-image':from,to}))};
-  status('source-status','검사 통과 · 원본 revision '+source.revision+'\n'+originalCounts+'\n원본 복사 '+media.size+'개 · 기존 GitHub 사진 '+assetSet.size+'개 확인 · 외부 이미지 링크 '+external.size+'개 유지(외부 사이트에 의존)');
+  audit={sourceRevision:source.revision,sourceUpdatedAt:source.updatedAt,verifiedAt:new Date().toISOString(),counts:originalCounts,mediaCount:media.size,mediaBytes:[...media.values()].reduce((n,v)=>n+v.bytes.length,0),existingAssetCount:assetSet.size,externalImageCount:external.size,manuallySuppliedImageCount:manualUsed.size,mediaMap:[...seen.entries()].map(([from,to])=>({from:from.startsWith('data:')?'inline-image':from,to}))};
+  status('source-status','검사 통과 · 원본 revision '+source.revision+'\n'+originalCounts+'\n원본 복사 '+media.size+'개 · 기존 GitHub 사진 '+assetSet.size+'개 확인 · 외부 이미지 링크 '+external.size+'개 유지(외부 사이트에 의존) · 직접 선택 원본 '+manualUsed.size+'개(원본 동일성 미확인)');
   render();refreshPreview();
  }catch(e){audit=null;media=new Map();draft=source?normalizeDraft(source.data):null;status('source-status',fail(e)+'\n이전 사본을 저장하지 않았습니다. 기존 사이트는 그대로입니다.',true);}
  finally{busy=false;enable();}
@@ -232,7 +279,7 @@ function render(){
  const [sec,sb]=group('영역 표시 · 숨기기',false);for(const [k,label] of window.LAB_MODEL.sections[page])sb.append(textField(draft.sections[page],k,'sections.'+page+'.'+k,label));fs.append(sec);
  if(page!=='common')fs.append(renderArray(draft.blocks[page], 'blocks','blocks.'+page));
 }
-$('load-old').addEventListener('click',async()=>{if(dirty&&!confirm('저장되지 않은 새 편집기 변경을 버리고 원본을 불러올까요?'))return;busy=true;enable();try{source=await oldSnapshot();draft=normalizeDraft(source.data);independentBanner(draft);audit=null;stageReady=false;stageSha=null;dirty=false;media=new Map();status('source-status','기존 최신 저장본 읽기 성공 · revision '+source.revision+'\n'+counts(source.data));render();refreshPreview();}catch(e){status('source-status',fail(e)+'\n기존 홈페이지를 변경하지 않았습니다.',true);}finally{busy=false;enable();}});
+$('load-old').addEventListener('click',async()=>{if(dirty&&!confirm('저장되지 않은 새 편집기 변경을 버리고 원본을 불러올까요?'))return;busy=true;enable();try{source=await oldSnapshot();manualMedia.clear();showFailures([]);draft=normalizeDraft(source.data);independentBanner(draft);audit=null;stageReady=false;stageSha=null;dirty=false;media=new Map();status('source-status','기존 최신 저장본 읽기 성공 · revision '+source.revision+'\n'+counts(source.data));render();refreshPreview();}catch(e){status('source-status',fail(e)+'\n기존 홈페이지를 변경하지 않았습니다.',true);}finally{busy=false;enable();}});
 $('audit').addEventListener('click',runAudit);
 $('connect').addEventListener('click',async()=>{const t=$('token').value.trim();$('token').value='';if(!t){status('auth-status','GitHub 토큰을 입력해 주세요.',true);return;}token=t;busy=true;enable();try{const r=await gh('');if(r.full_name!=='eyessunny0910/cnu_lab')throw new Error('저장소가 일치하지 않습니다.');await gh('/git/ref/heads/main');status('auth-status','저장소 연결 확인 · 토큰은 현재 탭 메모리에만 유지됩니다. 쓰기 권한은 실제 저장 시 확인됩니다.');}catch(e){token='';status('auth-status',fail(e),true);}finally{busy=false;enable();}});
 $('disconnect').addEventListener('click',()=>{token='';clearTimeout(timer);status('auth-status','연결 해제됨.');enable();});
