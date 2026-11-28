@@ -4,7 +4,7 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const nl=s=>esc(s).replace(/\n/g,'<br>');
   const has=s=>typeof s==='string'&&!!s.trim();
-  const safeURL=s=>/^(https?:\/\/|mailto:|tel:|data:image\/(png|jpeg|webp);base64,|assets\/|media\/)/i.test(String(s))?esc(String(s).startsWith('media/')&&window.LAB_MEDIA_BASE?window.LAB_MEDIA_BASE+s:s):'';
+  const safeURL=s=>/^(https?:\/\/|mailto:|tel:|data:image\/(png|jpeg|webp|gif|avif);base64,|assets\/|media\/)/i.test(String(s))?esc(String(s).startsWith('media/')&&window.LAB_MEDIA_BASE?window.LAB_MEDIA_BASE+s:s):'';
   let d=window.LAB_DATA,isDraft=!!window.LAB_PREVIEW_ORIGIN;
   const previewMode=new URLSearchParams(location.search).get('preview');
   if(previewMode==='1'||previewMode==='recovered'){
@@ -164,7 +164,7 @@
   if(isDraft&&parent!==window)document.addEventListener('click',e=>{if(e.target.closest('.home-hero-controls'))return;const target=e.target.closest('[data-edit-path]');if(target){e.preventDefault();e.stopImmediatePropagation();parent.postMessage({type:'lab-edit-field',path:target.dataset.editPath},window.LAB_PREVIEW_ORIGIN||location.origin);}},true);
   if(!isDraft&&location.protocol!=='file:') {
     let checking=false;
-    const refresh=async()=>{if(checking||document.hidden)return;checking=true;try{const r=await fetch(window.LAB_CONTENT_URL||'api/content',{cache:'no-store',signal:AbortSignal.timeout(6000),credentials:'omit'});if(r.ok){const v=await r.json();if(v.revision!==window.LAB_REVISION){try{sessionStorage.setItem('cgbl-scroll',String(scrollY));}catch(_){}const url=new URL(location.href);url.searchParams.set('v',document.documentElement.dataset.build||'latest');url.searchParams.set('revision',String(v.revision));if(url.href!==location.href)location.replace(url.href);else location.reload();}}}catch(_){}finally{checking=false;}};
+    const refresh=async()=>{if(checking||document.hidden)return;checking=true;try{const v=await window.LAB_FETCH_CONTENT();if(v){if(v.revision!==window.LAB_REVISION){try{sessionStorage.setItem('cgbl-scroll',String(scrollY));}catch(_){}const url=new URL(location.href);url.searchParams.set('v',document.documentElement.dataset.build||'latest');url.searchParams.set('revision',String(v.revision));if(url.href!==location.href)location.replace(url.href);else location.reload();}}}catch(_){}finally{checking=false;}};
     setInterval(refresh,5000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
     try{const y=sessionStorage.getItem('cgbl-scroll');if(y!==null){sessionStorage.removeItem('cgbl-scroll');requestAnimationFrame(()=>scrollTo(0,Number(y)));}}catch(_){}
   }
