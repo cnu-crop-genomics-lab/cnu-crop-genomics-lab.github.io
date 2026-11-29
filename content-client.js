@@ -1,6 +1,6 @@
 const labService = 'https://cnu-crop-genomics-lab.youngjun-moo-0109.chatgpt.site/';
-window.LAB_CONTENT_URL = location.origin === 'https://eyessunny0910.github.io' ? labService + 'api/content' : 'api/content';
-window.LAB_MEDIA_BASE = location.origin === 'https://eyessunny0910.github.io' ? labService : '';
+window.LAB_CONTENT_URL = ['https://eyessunny0910.github.io','https://cnu-crop-genomics-lab.github.io'].includes(location.origin) ? labService + 'api/content' : 'api/content';
+window.LAB_MEDIA_BASE = ['https://eyessunny0910.github.io','https://cnu-crop-genomics-lab.github.io'].includes(location.origin) ? labService : '';
 const validLabValue=v=>v&&typeof v==='object'&&v.revision!==undefined&&v.revision!==null&&v.data&&v.data.site&&v.data.hero&&Array.isArray(v.data.research);
 // Use the existing authenticated editor's public read API only. No migration or GitHub token is needed.
 window.LAB_FETCH_CONTENT=async ()=>{
@@ -12,7 +12,7 @@ window.LAB_FETCH_CONTENT=async ()=>{
 window.LAB_READY = (async () => {
   window.LAB_REVISION = -1;
   const editorOrigin=new URL(labService).origin;
-  const isEditorFrame=location.origin==='https://eyessunny0910.github.io' && parent!==window &&
+  const isEditorFrame=['https://eyessunny0910.github.io','https://cnu-crop-genomics-lab.github.io'].includes(location.origin) && parent!==window &&
     new URLSearchParams(location.search).get('preview')==='editor';
   if(isEditorFrame){
     const draft=await new Promise(resolve=>{
