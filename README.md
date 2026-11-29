@@ -1,6 +1,8 @@
 # 연구실 홈페이지
 
-공개 홈페이지: https://eyessunny0910.github.io/cnu_lab/
+공개 홈페이지: https://cnu-crop-genomics-lab.github.io/
+
+기존 주소(전환 기간 유지): https://eyessunny0910.github.io/cnu_lab/
 
 콘텐츠 편집: https://cnu-crop-genomics-lab.youngjun-moo-0109.chatgpt.site/editor.html
 
